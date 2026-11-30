@@ -50,17 +50,21 @@ export async function getPortalIdentity() {
     throwIfError(rolesError, 'No se pudieron validar tus roles.');
 
     const roleById = new Map((roles || []).map(role => [role.id, role]));
-    const normalizedMemberships = (memberships || []).map(membership => ({
-        ...membership,
-        roles: (assignments || [])
+    const normalizedMemberships = (memberships || []).map(membership => {
+        const membershipRoles = (assignments || [])
             .filter(item => item.membership_id === membership.id)
             .map(item => roleById.get(item.role_id))
-            .filter(Boolean),
-        role: (assignments || [])
-            .filter(item => item.membership_id === membership.id)
-            .map(item => roleById.get(item.role_id)?.code)
-            .find(Boolean) || null,
-    }));
+            .filter(Boolean);
+        return {
+            ...membership,
+            roles: membershipRoles,
+            // Preserve the primary portal role when a membership has more than one.
+            role: membershipRoles.find(role => role.code === 'STUDENT')?.code
+                || membershipRoles.find(role => role.code === 'PARENT')?.code
+                || membershipRoles[0]?.code
+                || null,
+        };
+    });
 
     const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
     return {
