@@ -7,8 +7,7 @@ import Screen from '../../components/ui/Screen';
 import TextApp from '../../components/ui/TextApp';
 import Button from '../../components/ui/Button';
 import { theme } from '../../constants/theme';
-import { useStudentPortal } from '../../context/StudentPortalContext';
-import { DEMO_MODE } from '../../context/StudentPortalContext';
+import { useStudentPortal, DEMO_MODE } from '../../context/StudentPortalContext';
 import { supabase } from '../../lib/supabase';
 
 export default function DigitalId() {
@@ -64,7 +63,7 @@ export default function DigitalId() {
                     {token ? <QRCode value={token} size={220} ecl="H" /> : <TextApp color={theme.colors.text.secondary}>{busy ? 'Generando código seguro...' : 'No se pudo generar el QR.'}</TextApp>}
                 </View>
                 <TextApp size="xs" color={theme.colors.text.secondary} align="center">Código de alumno: {student?.student_code || '—'}</TextApp>
-                <TextApp size="xs" color={theme.colors.text.secondary} align="center}>{DEMO_MODE ? 'QR ilustrativo de demostración. No es válido para registrar asistencia.' : 'Este QR es dinámico. Actualízalo si se invalida o si el colegio lo solicita.'}</TextApp>
+                <TextApp size="xs" color={theme.colors.text.secondary} align="center">{DEMO_MODE ? 'QR ilustrativo de demostración. No es válido para registrar asistencia.' : 'Este QR es dinámico. Actualízalo si se invalida o si el colegio lo solicita.'}</TextApp>
                 <Button fullWidth loading={busy} onPress={issue} icon={RefreshCw}>Actualizar código QR</Button>
             </View>
         </Screen>
