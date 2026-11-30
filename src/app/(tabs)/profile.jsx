@@ -1,7 +1,7 @@
 import { Alert, Image, StyleSheet, View, Pressable } from "react-native";
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ChevronRight, UserRound, GraduationCap, Settings2, CircleHelp, FileText, ShieldCheck, Bell, Users, Building2, Bus, LogOut } from "lucide-react-native";
+import { ChevronRight, UserRound, GraduationCap, Settings2, CircleHelp, FileText, ShieldCheck, Bell, Users, Building2, Bus, LogOut, ScanLine } from "lucide-react-native";
 
 import Screen from "../../components/ui/Screen";
 import TextApp from "../../components/ui/TextApp";
@@ -10,7 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import Avatar from "../../components/ui/Avatar";
 import Divider from "../../components/ui/Divider";
 import Button from "../../components/ui/Button";
-import { useStudentPortal } from "../../context/StudentPortalContext";
+import { useStudentPortal, DEMO_MODE } from "../../context/StudentPortalContext";
 
 const profileSections = [
     {
@@ -173,6 +173,23 @@ export default function ProfileTab() {
                     </View>
                 </View>
 
+                {DEMO_MODE && (
+                    <Pressable
+                        style={styles.assistantEntry}
+                        onPress={() => router.push('/assistant-scan')}
+                        accessibilityRole="button"
+                    >
+                        <View style={styles.assistantIcon}>
+                            <ScanLine size={22} color={theme.colors.primary.foreground} />
+                        </View>
+                        <View style={{ flex: 1, gap: 3 }}>
+                            <TextApp variant="semibold">Auxiliar · Control de asistencia</TextApp>
+                            <TextApp size="xs" color={theme.colors.text.secondary}>Abrir simulador de escaneo QR en puerta</TextApp>
+                        </View>
+                        <ChevronRight size={20} color={theme.colors.text.secondary} />
+                    </Pressable>
+                )}
+
                 {profileSections.map((section) => (
                     <ProfileSection key={section.title} title={section.title} items={section.items} router={router}/>
                 ))}
@@ -217,6 +234,24 @@ const styles = StyleSheet.create({
     },
     profileInfo: {
         gap: 4,
+    },
+    assistantEntry: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 14,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: theme.colors.primary.DEFAULT,
+        backgroundColor: '#FFFDF2',
+    },
+    assistantIcon: {
+        width: 42,
+        height: 42,
+        borderRadius: 13,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.colors.primary.DEFAULT,
     },
     academicBadge: {
         flexDirection: "row",
