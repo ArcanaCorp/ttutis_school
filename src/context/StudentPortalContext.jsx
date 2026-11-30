@@ -15,7 +15,7 @@ async function fetchPortal(selectedChildId=null){
   ]);
   return {...context,identity,portalRole:'STUDENT',announcements,attendance,academic,recommendations,promotions};
  }
- if(identity.roles.includes('GUARDIAN')){
+ if(identity.roles.includes('PARENT') || identity.roles.includes('GUARDIAN')){
   const children=await getGuardianChildren();
   const selectedChild=children.find(item=>item.student?.id===selectedChildId)||children[0]||null;
   const overview=selectedChild?await getGuardianChildOverview(selectedChild.student.id,selectedChild.permissions):null;

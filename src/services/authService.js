@@ -35,6 +35,6 @@ export async function signInWithAccessCode(code, password) {
 export async function signOut() {
     if (!supabase) return;
 
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw new Error('No se pudo cerrar la sesión. Inténtalo de nuevo.');
 }

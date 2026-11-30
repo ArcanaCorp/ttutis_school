@@ -20,27 +20,60 @@ export async function getPortalIdentity() {
     const user = authData?.user;
     if (!user) throw new Error('Tu sesión ha expirado. Vuelve a ingresar.');
 
-    const { data: profile, error: profileError } = await client
-        .from('profiles')
-        .select('id, display_name, avatar_path, status')
-        .eq('id', user.id)
-        .maybeSingle();
+    const [{ data: profile, error: profileError }, { data: memberships, error: membershipsError }] = await Promise.all([
+        client.from('profiles')
+            .select('id, first_name, last_name, avatar_path, is_active')
+            .eq('id', user.id)
+            .maybeSingle(),
+        client.from('memberships')
+            .select('id, institution_id, user_id, status')
+            .eq('user_id', user.id)
+            .eq('status', 'active'),
+    ]);
+
     throwIfError(profileError, 'No se pudo cargar tu perfil.');
-
-    const { data: memberships, error: membershipsError } = await client
-        .from('memberships')
-        .select('id, institution_id, full_name, role, status')
-        .eq('profile_id', user.id)
-        .eq('status', 'ACTIVE');
     throwIfError(membershipsError, 'No se pudieron cargar tus permisos.');
+    if (profile && profile.is_active === false) {
+        throw new Error('Tu cuenta está desactivada. Comunícate con tu institución.');
+    }
 
+    const membershipIds = (memberships || []).map(item => item.id);
+    const { data: assignments, error: assignmentsError } = membershipIds.length
+        ? await client.from('membership_roles').select('membership_id, role_id').in('membership_id', membershipIds)
+        : { data: [], error: null };
+    throwIfError(assignmentsError, 'No se pudieron cargar tus roles.');
+
+    const roleIds = [...new Set((assignments || []).map(item => item.role_id))];
+    const { data: roles, error: rolesError } = roleIds.length
+        ? await client.from('roles').select('id, code, name').in('id', roleIds)
+        : { data: [], error: null };
+    throwIfError(rolesError, 'No se pudieron validar tus roles.');
+
+    const roleById = new Map((roles || []).map(role => [role.id, role]));
+    const normalizedMemberships = (memberships || []).map(membership => {
+        const membershipRoles = (assignments || [])
+            .filter(item => item.membership_id === membership.id)
+            .map(item => roleById.get(item.role_id))
+            .filter(Boolean);
+        return {
+            ...membership,
+            roles: membershipRoles,
+            // Preserve the primary portal role when a membership has more than one.
+            role: membershipRoles.find(role => role.code === 'STUDENT')?.code
+                || membershipRoles.find(role => role.code === 'PARENT')?.code
+                || membershipRoles[0]?.code
+                || null,
+        };
+    });
+
+    const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
     return {
         userId: user.id,
-        fullName: profile?.display_name || memberships?.[0]?.full_name || user.email || 'Usuario TTUTIS',
+        fullName: fullName || user.email || 'Usuario TTUTIS',
         avatarPath: profile?.avatar_path || null,
-        email: user.email || memberships?.[0]?.email || null,
-        memberships: memberships || [],
-        roles: [...new Set((memberships || []).map(item => item.role))],
+        email: user.email || null,
+        memberships: normalizedMemberships,
+        roles: [...new Set(normalizedMemberships.flatMap(item => item.roles.map(role => role.code)))],
     };
 }
 
